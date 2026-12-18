@@ -1,14 +1,15 @@
 <!--
   Every visual on this page is a hand-built SVG drawn in the language of https://yuvraj-sachdeva.is-a.dev/
   Sources live in design/ ; rebuild with:  python design/build.py
-  pulse.svg and the snake are regenerated daily by .github/workflows/profile.yml (branch: output).
+  Section 06 (radar, stats, pinned repos, activity) is regenerated daily by .github/workflows/profile.yml
+  (branch: output); the PINS block below is rewritten by design/sync_readme.py.
 -->
 
 <div align="center">
 
 <a href="https://yuvraj-sachdeva.is-a.dev/"><img src="./assets/hero.svg" width="100%" alt="Yuvraj Sachdeva. You want it. I'll build it. Full-stack and AI engineer in Delhi, open to full-time roles, internships and freelance work. Final-year B.Tech CSE-AI at MAIT, software at Payoneer Workforce Management."></a>
 
-<a href="https://yuvraj-sachdeva.is-a.dev/#work"><img src="./assets/cta-work.svg" height="46" alt="See my work"></a>&nbsp;&nbsp;<a href="https://yuvraj-sachdeva.is-a.dev/#contact"><img src="./assets/cta-contact.svg" height="46" alt="Contact me"></a>&nbsp;&nbsp;<a href="https://yuvraj-sachdeva.is-a.dev/resume.pdf"><img src="./assets/cta-resume.svg" height="46" alt="Résumé (PDF, 144 KB)"></a>
+<a href="https://yuvraj-sachdeva.is-a.dev/#work"><img src="./assets/cta-work.svg" height="46" alt="See my work"></a>&nbsp;&nbsp;<a href="https://yuvraj-sachdeva.is-a.dev/#contact"><img src="./assets/cta-contact.svg" height="46" alt="Contact me"></a>&nbsp;&nbsp;<a href="https://yuvraj-sachdeva.is-a.dev/resume.pdf"><img src="./assets/cta-resume.svg" height="46" alt="Résumé (PDF, 141 KB)"></a>
 
 <br><br>
 
@@ -62,7 +63,7 @@
   <img src="./assets/h-journey.svg" width="100%" alt="05 / Experience and achievements">
 </picture>
 
-<a href="https://yuvraj-sachdeva.is-a.dev/resume.pdf"><img src="./assets/experience.svg" width="100%" alt="Experience: Software at Payoneer Workforce Management since Jul 2026; freelance developer since Jun 2026; AI Engineer Intern at an ed-tech company serving K-12 schools, Feb-May 2026; B.Tech CSE-AI at MAIT, 2023-2027, CGPA 8.95/10."></a>
+<a href="https://yuvraj-sachdeva.is-a.dev/resume.pdf"><img src="./assets/experience.svg" width="100%" alt="Experience: Software at Payoneer Workforce Management since Jul 2026, building cryptographic signature verification for payment provider requests, revamping time logging and moving services from Express to NestJS; freelance developer since Jun 2026; AI Engineer Intern at an ed-tech company serving K-12 schools, Feb-May 2026; B.Tech CSE-AI at MAIT, 2023-2027, CGPA 8.95/10."></a>
 
 <a href="https://leetcode.com/u/yuvii2109"><img src="./assets/achievements.svg" width="100%" alt="Achievements: LeetCode Knight, contest rating 1,862 (top 6.09%), 854 solved; ML Challenge 2026 team lead, 0.9825 macro F0.5; Amazon HackOn 2026 and Smart India Hackathon 2025; 1,033 Java practice files across 429 commits."></a>
 
@@ -74,13 +75,17 @@
   <img src="./assets/h-pulse.svg" width="100%" alt="06 / GitHub pulse: live from the GitHub API, refreshed daily by Actions.">
 </picture>
 
-<a href="https://github.com/Yuvii2109?tab=repositories"><img src="https://raw.githubusercontent.com/Yuvii2109/Yuvii2109/output/pulse.svg" width="100%" alt="GitHub pulse: the last year of contributions drawn as an ember dot field, with streaks, repositories, stars, followers and top languages. Refreshed daily."></a>
+<a href="https://github.com/Yuvii2109"><img src="https://raw.githubusercontent.com/Yuvii2109/Yuvii2109/output/arcade.svg" width="100%" alt="Contribution radar: the last year of public GitHub contributions drawn as a radar dial, one spoke per week and one ring per weekday. A sweep arm acquires each day, locks onto the best day as the boss, and ends on YEAR CLEARED with the score, hi-score, longest combo and current streak. Refreshed daily."></a>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Yuvii2109/Yuvii2109/output/github-snake-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/Yuvii2109/Yuvii2109/output/github-snake.svg">
-  <img src="https://raw.githubusercontent.com/Yuvii2109/Yuvii2109/output/github-snake.svg" width="100%" alt="An ember snake eating its way through the contribution graph.">
-</picture>
+<a href="https://github.com/Yuvii2109?tab=repositories"><img src="https://raw.githubusercontent.com/Yuvii2109/Yuvii2109/output/pulse.svg" width="100%" alt="GitHub pulse: public repositories, stars, followers and top languages by bytes. Refreshed daily."></a>
+
+<!-- PINS:START -->
+<a href="https://github.com/Yuvii2109/amazon-next"><img src="https://raw.githubusercontent.com/Yuvii2109/Yuvii2109/output/pin-1.svg" width="50%" alt="Pinned repository Yuvii2109/amazon-next: Visit through - (Python)"></a><a href="https://github.com/Yuvii2109/ExplainerPay"><img src="https://raw.githubusercontent.com/Yuvii2109/Yuvii2109/output/pin-2.svg" width="50%" alt="Pinned repository Yuvii2109/ExplainerPay (Java)"></a>
+<a href="https://github.com/Yuvii2109/hiver-briber"><img src="https://raw.githubusercontent.com/Yuvii2109/Yuvii2109/output/pin-3.svg" width="50%" alt="Pinned repository Yuvii2109/hiver-briber (Python)"></a><a href="https://github.com/Yuvii2109/Laserpay"><img src="https://raw.githubusercontent.com/Yuvii2109/Yuvii2109/output/pin-4.svg" width="50%" alt="Pinned repository Yuvii2109/Laserpay (Java)"></a>
+<a href="https://github.com/Yuvii2109/Lead-Generation-Process"><img src="https://raw.githubusercontent.com/Yuvii2109/Yuvii2109/output/pin-5.svg" width="50%" alt="Pinned repository Yuvii2109/Lead-Generation-Process (Jupyter Notebook)"></a><a href="https://github.com/Yuvii2109/Yuvii2109"><img src="https://raw.githubusercontent.com/Yuvii2109/Yuvii2109/output/pin-6.svg" width="50%" alt="Pinned repository Yuvii2109/Yuvii2109 (Python)"></a>
+<!-- PINS:END -->
+
+<img src="https://raw.githubusercontent.com/Yuvii2109/Yuvii2109/output/activity.svg" width="100%" alt="Contribution activity for the last three months: commits by repository, pull requests and new repositories, month by month. Refreshed daily.">
 
 <br><br>
 
@@ -92,7 +97,7 @@
 
 <a href="https://yuvraj-sachdeva.is-a.dev/#contact"><img src="./assets/contact.svg" width="100%" alt="What do you want built? A role to fill, a project in mind or a question about my work: write and I'll reply. Start a conversation."></a>
 
-<a href="https://yuvraj-sachdeva.is-a.dev/resume.pdf"><img src="./assets/btn-resume.svg" height="44" alt="Résumé (PDF, 144 KB)"></a>&nbsp;<a href="https://yuvraj-sachdeva.is-a.dev/facts"><img src="./assets/btn-facts.svg" height="44" alt="Just the facts"></a>&nbsp;<a href="https://www.linkedin.com/in/yuvraj-sachdeva-3a1219257/"><img src="./assets/btn-linkedin.svg" height="44" alt="LinkedIn"></a>
+<a href="https://yuvraj-sachdeva.is-a.dev/resume.pdf"><img src="./assets/btn-resume.svg" height="44" alt="Résumé (PDF, 141 KB)"></a>&nbsp;<a href="https://yuvraj-sachdeva.is-a.dev/facts"><img src="./assets/btn-facts.svg" height="44" alt="Just the facts"></a>&nbsp;<a href="https://www.linkedin.com/in/yuvraj-sachdeva-3a1219257/"><img src="./assets/btn-linkedin.svg" height="44" alt="LinkedIn"></a>
 <br>
 <a href="https://github.com/Yuvii2109"><img src="./assets/btn-github.svg" height="44" alt="GitHub"></a>&nbsp;<a href="https://leetcode.com/u/yuvii2109"><img src="./assets/btn-leetcode.svg" height="44" alt="LeetCode"></a>&nbsp;<a href="https://yuvraj-sachdeva.is-a.dev/colophon"><img src="./assets/btn-colophon.svg" height="44" alt="Colophon"></a>&nbsp;<a href="https://yuvraj-sachdeva.is-a.dev/"><img src="./assets/btn-portfolio.svg" height="44" alt="yuvraj-sachdeva.is-a.dev"></a>
 

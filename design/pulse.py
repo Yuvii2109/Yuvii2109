@@ -40,7 +40,7 @@ from kit import (  # noqa: E402
 )
 
 API = "https://api.github.com/graphql"
-SCHEMA = 1
+SCHEMA = 2  # 2: adds pinned repos + monthly activity (schema-1 snapshots still render)
 
 # ---------------------------------------------------------------------------
 # Data: fetch
@@ -74,6 +74,46 @@ query($login: String!, $cursor: String) {
         languages(first: 50, orderBy: {field: SIZE, direction: DESC}) {
           edges { size node { name } }
         }
+      }
+    }
+  }
+}
+"""
+
+Q_PINS = """
+query($login: String!) {
+  user(login: $login) {
+    pinnedItems(first: 6, types: REPOSITORY) {
+      nodes {
+        ... on Repository {
+          name nameWithOwner url description isPrivate isFork isArchived
+          stargazerCount forkCount pushedAt
+          owner { login }
+          primaryLanguage { name color }
+        }
+      }
+    }
+  }
+}
+"""
+
+# One window per calendar month. The contributions API only reports public
+# repositories here (private repo names never leak into the profile).
+Q_MONTH = """
+query($login: String!, $from: DateTime!, $to: DateTime!) {
+  user(login: $login) {
+    contributionsCollection(from: $from, to: $to) {
+      totalCommitContributions
+      totalPullRequestContributions
+      totalIssueContributions
+      totalRepositoryContributions
+      restrictedContributionsCount
+      commitContributionsByRepository(maxRepositories: 10) {
+        repository { nameWithOwner url isPrivate }
+        contributions { totalCount }
+      }
+      repositoryContributions(first: 10) {
+        nodes { occurredAt repository { nameWithOwner url isPrivate primaryLanguage { name } } }
       }
     }
   }
@@ -139,11 +179,31 @@ def fetch(login: str, token: str) -> dict:
             break
         cursor = page["pageInfo"]["endCursor"]
     user["repositories"] = {"totalCount": total, "nodes": nodes}
+
+    pins = _graphql(token, Q_PINS, {"login": login})["user"]["pinnedItems"]["nodes"]
+
+    # The last three calendar months (UTC), newest first.
+    now = datetime.now(timezone.utc)
+    months = []
+    y, m = now.year, now.month
+    for _ in range(3):
+        start = datetime(y, m, 1, tzinfo=timezone.utc)
+        end = datetime(y + (m == 12), m % 12 + 1, 1, tzinfo=timezone.utc)
+        to = min(end, now)
+        c = _graphql(token, Q_MONTH, {
+            "login": login,
+            "from": start.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "to": to.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        })["user"]["contributionsCollection"]
+        months.append({"month": f"{y:04d}-{m:02d}", **c})
+        y, m = (y - 1, 12) if m == 1 else (y, m - 1)
     return {
         "schema": SCHEMA,
         "fetched_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "login": user["login"],
         "user": user,
+        "pins": pins,
+        "months": months,
     }
 
 
@@ -238,7 +298,64 @@ def stats(snap: dict, exclude_langs: tuple[str, ...] = DEFAULT_EXCLUDED_LANGS) -
         "languages": top,
         "other_pct": (100 - sum(p for _, p in top)) if top else 0.0,
         "updated": fetched.date(),
+        "best_day": max(days, key=lambda d: (d["count"], d["date"])),
+        "pins": _pins(snap),
+        "activity": _activity(snap),
     }
+
+
+def _pins(snap: dict) -> list[dict]:
+    """Pinned repositories, public only, in profile order."""
+    out = []
+    for r in snap.get("pins") or []:
+        if not r or r.get("isPrivate"):
+            continue
+        lang = r.get("primaryLanguage") or {}
+        out.append({
+            "name": r["name"],
+            "full_name": r["nameWithOwner"],
+            "owner": (r.get("owner") or {}).get("login", ""),
+            "url": r["url"],
+            "description": (r.get("description") or "").strip(),
+            "language": lang.get("name"),
+            "language_color": lang.get("color"),
+            "stars": int(r.get("stargazerCount") or 0),
+            "forks": int(r.get("forkCount") or 0),
+            "pushed": _d(r["pushedAt"]) if r.get("pushedAt") else None,
+            "fork": bool(r.get("isFork")),
+            "archived": bool(r.get("isArchived")),
+        })
+    return out
+
+
+def _activity(snap: dict) -> list[dict]:
+    """Per-month public activity, newest month first."""
+    out = []
+    for m in snap.get("months") or []:
+        repos = [
+            {"name": c["repository"]["nameWithOwner"], "url": c["repository"]["url"],
+             "commits": int(c["contributions"]["totalCount"])}
+            for c in m.get("commitContributionsByRepository") or []
+            if not c["repository"].get("isPrivate")
+        ]
+        created = [
+            {"name": n["repository"]["nameWithOwner"], "url": n["repository"]["url"],
+             "date": _d(n["occurredAt"]),
+             "language": (n["repository"].get("primaryLanguage") or {}).get("name")}
+            for n in (m.get("repositoryContributions") or {}).get("nodes") or []
+            if not n["repository"].get("isPrivate")
+        ]
+        out.append({
+            "month": m["month"],  # "YYYY-MM"
+            "commits": sum(r["commits"] for r in repos),
+            "repos": sorted(repos, key=lambda r: (-r["commits"], r["name"])),
+            "pull_requests": int(m.get("totalPullRequestContributions") or 0),
+            "issues": int(m.get("totalIssueContributions") or 0),
+            "created": created,
+            # Counted (never named) only if the user shares private contribution counts.
+            "private": int(m.get("restrictedContributionsCount") or 0),
+        })
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -343,7 +460,13 @@ def _hold_move(before: str, t0: float, t1: float) -> str:
     )
 
 
-def _backdrop(doc: Doc, x0: float, y0: float, p: float) -> str:
+FULL_ORBS = [
+    (318, 53, 3.2, 14, 3, 19, -4), (604, 51, 2.6, -12, 4, 23, -11), (882, 262, 3.6, -4, 12, 21, -7),
+    (468, 24, 2.4, 12, 3, 25, -15), (884, 120, 3, -4, 14, 17, -2),
+]
+
+
+def _backdrop(doc: Doc, x0: float, y0: float, p: float, h: float = H, orbs_at=FULL_ORBS) -> str:
     """The site's dot field, on the calendar's own pitch, with warm light."""
     doc.defs(
         f'<pattern id="field" x="{n(x0 - p / 2)}" y="{n(y0 - p / 2)}" width="{n(p)}" height="{n(p)}" '
@@ -353,7 +476,7 @@ def _backdrop(doc: Doc, x0: float, y0: float, p: float) -> str:
         '<stop offset="0" stop-color="#fff" stop-opacity=".9"/>'
         '<stop offset=".5" stop-color="#fff" stop-opacity=".35"/>'
         '<stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
-        f'<mask id="fieldmask"><rect width="{W}" height="{n(H)}" fill="url(#fieldfade)"/></mask>'
+        f'<mask id="fieldmask"><rect width="{W}" height="{n(h)}" fill="url(#fieldfade)"/></mask>'
         f'<radialGradient id="warm" cx=".92" cy=".26" r=".6">'
         f'<stop offset="0" stop-color="{EMBER}" stop-opacity=".14"/>'
         f'<stop offset=".5" stop-color="#7a3d12" stop-opacity=".05"/>'
@@ -377,19 +500,16 @@ def _backdrop(doc: Doc, x0: float, y0: float, p: float) -> str:
     orbs = []
     # (x, y, r, dx, dy, period, phase): the band under the header and the two
     # side margins; none of them crosses the calendar, the trace or any text
-    for x, y, r, dx, dy, d, o in [
-        (318, 53, 3.2, 14, 3, 19, -4), (604, 51, 2.6, -12, 4, 23, -11), (882, 262, 3.6, -4, 12, 21, -7),
-        (468, 24, 2.4, 12, 3, 25, -15), (884, 120, 3, -4, 14, 17, -2),
-    ]:
+    for x, y, r, dx, dy, d, o in orbs_at:
         orbs.append(
             f'<g class="orb" style="--d:{d}s;--o:{o}s;--dx:{dx}px;--dy:{dy}px">'
             f'<circle cx="{x}" cy="{y}" r="{n(r * 2.6)}" fill="url(#spark)" opacity=".5" filter="url(#soft)"/>'
             f'<circle cx="{x}" cy="{y}" r="{n(r * .45)}" fill="{EMBER_HI}" opacity=".65"/></g>'
         )
     return (
-        f'<rect width="{W}" height="{n(H)}" fill="url(#warm)"/>'
-        f'<rect width="{W}" height="{n(H)}" fill="url(#warm2)"/>'
-        f'<rect width="{W}" height="{n(H)}" fill="url(#field)" mask="url(#fieldmask)"/>'
+        f'<rect width="{W}" height="{n(h)}" fill="url(#warm)"/>'
+        f'<rect width="{W}" height="{n(h)}" fill="url(#warm2)"/>'
+        f'<rect width="{W}" height="{n(h)}" fill="url(#field)" mask="url(#fieldmask)"/>'
         + "".join(orbs)
     )
 
@@ -726,9 +846,8 @@ def _languages(doc: Doc, s: dict, cols: list[float], R: float) -> str:
     return "".join(out)
 
 
-def _footer(doc: Doc, s: dict, L: float, R: float) -> str:
-    y = Y_FOOT
-    out = [f'<path d="M{n(L)} {Y_FOOT_RULE}H{n(R)}" stroke="{LINE_1}"/>']
+def _footer(doc: Doc, s: dict, L: float, R: float, y_rule: float = Y_FOOT_RULE, y: float = Y_FOOT) -> str:
+    out = [f'<path d="M{n(L)} {n(y_rule)}H{n(R)}" stroke="{LINE_1}"/>']
     out.append(
         f'<circle cx="{n(L + 3)}" cy="{n(y - CAP / 2)}" r="3" fill="{OK}">'
         '<animate attributeName="opacity" values="1;.25;1" dur="2.4s" repeatCount="indefinite"/></circle>'
@@ -778,6 +897,137 @@ def render(s: dict) -> str:
 
 
 # ---------------------------------------------------------------------------
+# Compact card: the stats the contribution radar does not already show
+# (repos, stars, followers, top languages), with no calendar of its own.
+# ---------------------------------------------------------------------------
+C_STRIP = 62  # top hairline under the header
+C_LABEL = C_STRIP + 27
+C_NUM = C_LABEL + 36
+C_CAP = C_NUM + 19
+C_LEG_LH = 18  # legend line height when it wraps
+C_T0 = 0.2  # stat cells settle from here (shared T_END timeline)
+COMPACT_ORBS = [(318, 50, 3.0, 14, 3, 19, -4), (604, 48, 2.6, -12, 4, 23, -11), (884, 150, 3.2, -4, 10, 21, -7)]
+
+
+def _compact_languages(doc: Doc, s: dict, x0: float, R: float) -> tuple[str, float]:
+    """Label row, a bar level with the numerals, and a legend that wraps. Returns (svg, last baseline)."""
+    out = [_mono(doc, x0, C_LABEL, "Top languages")]
+    out.append(_mono(doc, R, C_LABEL, "By bytes", fill=CAPTION, em=0.1, anchor="end"))
+    bw, bh = R - x0, 8
+    by = C_NUM - 12 - bh / 2
+    out.append(f'<rect x="{n(x0)}" y="{n(by)}" width="{n(bw)}" height="{bh}" rx="4" fill="{LINE_1}" opacity=".7"/>')
+    langs = s["languages"]
+    if not langs:
+        out.append(_mono(doc, x0, C_CAP, "No public language data yet", fill=TEXT_3, em=0.1))
+        return "".join(out), C_CAP
+    segs = [(p, LANG_COLORS[i]) for i, (_, p) in enumerate(langs)]
+    if s["other_pct"] > 0.05:
+        segs.append((s["other_pct"], OTHER_COLOR))
+    x, rects = x0, []
+    for i, (p, col) in enumerate(segs):
+        w = bw * p / 100
+        last = i == len(segs) - 1
+        sw = max(1.5, (x0 + bw - x) if last else w - 2)
+        rects.append(f'<rect x="{n(x)}" y="{n(by)}" width="{n(sw)}" height="{bh}" fill="{col}"/>')
+        x += w
+    doc.defs(
+        f'<clipPath id="barclip"><rect x="{n(x0)}" y="{n(by)}" width="{n(bw)}" height="{bh}" rx="4">'
+        + _hold("width", "0", n(bw), C_T0 + .3, C_T0 + 1.5)
+        + "</rect></clipPath>"
+    )
+    out.append(f'<g clip-path="url(#barclip)">{"".join(rects)}</g>')
+    em, gap = 0.1, 20
+    x, y = x0, C_CAP
+    for i, (name, p) in enumerate(langs):
+        nm, pct = name.upper(), _pct(p)
+        nw = width(nm, MONO, LBL, track(LBL, em))
+        pw = width(pct, MONO, LBL, track(LBL, 0.06))
+        if nw + pw + 21 > bw:  # one entry wider than the whole block: shorten its name
+            while len(nm) > 4 and nw + pw + 21 > bw:
+                nm = nm[:-2].rstrip() + "…"
+                nw = width(nm, MONO, LBL, track(LBL, em))
+        w = 14 + nw + 7 + pw
+        if x > x0 and x + w > R:
+            x, y = x0, y + C_LEG_LH
+        out.append(f'<circle cx="{n(x + 4)}" cy="{n(y - CAP / 2)}" r="4" fill="{LANG_COLORS[i]}"/>')
+        out.append(doc.text(x + 14, y, nm, face=MONO, size=LBL, fill=TEXT_2, ls=track(LBL, em)))
+        out.append(doc.text(x + 14 + nw + 7, y, pct, face=MONO, size=LBL, fill=TEXT_3, ls=track(LBL, 0.06)))
+        x += w + gap
+    return "".join(out), y
+
+
+def render_compact(s: dict) -> str:
+    """Header, Repos / Stars / Followers, and the top-languages bar beside them."""
+    L = W / 2 - GRID_W / 2 - DOT_R
+    R = W / 2 + GRID_W / 2 + DOT_R
+    cw = (R - L) / 6
+    cols = [L + i * cw for i in range(6)]
+    inner = cw - 20
+
+    # measure the languages block first: it sets the card height
+    probe = Doc(W, 10, "", "")
+    _, last = _compact_languages(probe, s, cols[3], R)
+    y_rule = max(C_CAP, last) + 22
+    y_foot = y_rule + 22
+    h = y_foot + 18 + GUTTER
+
+    langs = ", ".join(f"{name} {_pct(p)}" for name, p in s["languages"]) or "none yet"
+    desc = (
+        f"GitHub stats for @{s['login']}: {s['repos']} public repositories (not forks) with {s['stars']} stars, "
+        f"{s['followers']} followers. Top languages by bytes: {langs}. "
+        f"Updated {s['updated'].isoformat()} UTC from the GitHub GraphQL API."
+    )
+    doc = Doc(W, h, f"GitHub stats for @{s['login']}", desc)
+    _silver(doc)
+
+    head = [brand.mark(L - 2, Y_HEAD - 17, 22)]
+    title = "GitHub pulse"
+    head.append(doc.text(L + 28, Y_HEAD, title, face="sans-500", size=15.5, fill=TEXT_1, ls=-0.2))
+    hx = L + 28 + width(title, "sans-500", 15.5, -0.2) + 12
+    head.append(doc.text(hx, Y_HEAD, f"@{s['login']}", face=MONO, size=11.5, fill=TEXT_3, ls=track(11.5, 0.04)))
+    head.append(_mono(doc, R, Y_HEAD, "Profile stats", anchor="end"))
+
+    cells = [
+        ("Repos", _fmt(s["repos"]), "Public · no forks"),
+        ("Stars", _fmt(s["stars"]), "On those repos"),
+        ("Followers", _fmt(s["followers"]), "On GitHub"),
+    ]
+    strip = [f'<path d="M{n(L)} {C_STRIP}H{n(R)}" stroke="{LINE_1}"/>']
+    for i, (label, num, cap) in enumerate(cells):
+        x = cols[i]
+        if i:
+            strip.append(f'<path d="M{n(x - 10)} {C_STRIP + 14}V{C_CAP + 5}" stroke="{LINE_1}"/>')
+        size = NUM
+        while size > 20 and width(num, "display-650", size, NUM_LS) > inner:
+            size -= 1
+        g = [
+            _mono(doc, x, C_LABEL, label, max_w=inner),
+            doc.text(x, C_NUM, num, face="display-650", size=size, fill="url(#silver)", ls=NUM_LS),
+            _mono(doc, x, C_CAP, cap, fill=CAPTION, em=0.1, max_w=inner),
+        ]
+        t0 = C_T0 + i * 0.08
+        strip.append(f'<g>{_hold("opacity", "0", "1", t0, t0 + .6)}{_hold_move("0 6", t0, t0 + .6)}{"".join(g)}</g>')
+    strip.append(f'<path d="M{n(cols[3] - 10)} {C_STRIP + 14}V{C_CAP + 5}" stroke="{LINE_1}"/>')
+    lang_svg, _ = _compact_languages(doc, s, cols[3], R)
+
+    p = GRID_W / 52
+    ph = h - 2 * GUTTER
+    doc.defs(f'<clipPath id="frame"><rect x="{FX}" y="{FY}" width="{FW}" height="{n(ph)}" rx="20"/></clipPath>')
+    doc.add(
+        f'<rect x="{FX}" y="{FY}" width="{FW}" height="{n(ph)}" rx="20" fill="{BG_0}"/>',
+        '<g clip-path="url(#frame)">',
+        _backdrop(doc, L + DOT_R, C_STRIP, p, h, COMPACT_ORBS),
+        "</g>",
+        "".join(head),
+        "".join(strip),
+        lang_svg,
+        _footer(doc, s, L, R, y_rule, y_foot),
+        f'<rect x="{FX + .5}" y="{FY + .5}" width="{FW - 1}" height="{n(ph - 1)}" rx="19.5" stroke="{LINE_1}"/>',
+    )
+    return doc.render()
+
+
+# ---------------------------------------------------------------------------
 # CLI
 # ---------------------------------------------------------------------------
 def main(argv: list[str] | None = None) -> int:
@@ -791,6 +1041,8 @@ def main(argv: list[str] | None = None) -> int:
         help="leave a language out of the top-languages bar (repeatable; "
         f"default: {', '.join(DEFAULT_EXCLUDED_LANGS)}; pass --exclude-lang none to keep everything)",
     )
+    ap.add_argument("--compact", action="store_true",
+                    help="stats + languages only, no calendar (the README pairs it with the contribution radar)")
     a = ap.parse_args(argv)
 
     try:
@@ -810,7 +1062,7 @@ def main(argv: list[str] | None = None) -> int:
         if excluded == ("none",):
             excluded = ()
         s = stats(snap, excluded)
-        svg = render(s)
+        svg = render_compact(s) if a.compact else render(s)
     except PulseError as e:
         print(f"pulse: error: {e}", file=sys.stderr)
         return 1

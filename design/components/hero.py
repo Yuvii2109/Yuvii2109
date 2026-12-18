@@ -318,5 +318,5 @@ def build() -> dict[str, str]:
         "hero.svg": hero(),
         "cta-work.svg": _cta("See my work", "primary", "See my work"),
         "cta-contact.svg": _cta("Contact me", "outline", "Contact me"),
-        "cta-resume.svg": _cta("Résumé (PDF, 144 KB)", "link", "Download résumé (PDF)"),
+        "cta-resume.svg": _cta("Résumé (PDF, 141 KB)", "link", "Download résumé (PDF)"),
     }

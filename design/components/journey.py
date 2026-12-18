@@ -192,9 +192,14 @@ EXPERIENCE = [
         "date": "since Jul 2026",
         "now": True,
         "bullets": [
-            "Frontend and services for identity, help requests, time tracking and payments.",
-            "Debugging, hotfixes and UI enhancements, using Grafana logs and Argo CD.",
-            "Works closely with product managers to meet product requirements.",
+            "Built cryptographic signature verification for incoming payment provider requests, plus "
+            "endpoint access checks, diagnostic APIs and a country-to-state mapping tool for data migrations.",
+            "Worked with product managers on frontend and backend changes for identity, contracts, help "
+            "requests, time tracking and payments; debugged and hotfixed production issues with Grafana "
+            "logs and Argo CD.",
+            "Revamped time logging for client, employee and contractor views; built a session history and "
+            "activity view; migrated 450+ icons to custom SVG and MUI icons; and helped move service code "
+            "from Express to NestJS.",
         ],
     },
     {
@@ -381,8 +386,12 @@ def experience() -> str:
         W, 100,  # height is set once the entries are laid out
         "Experience — Yuvraj Sachdeva",
         "Timeline, newest first. Now: Software, Payoneer Workforce Management, since July 2026 "
-        "(frontend and services for identity, help requests, time tracking and payments; debugging, "
-        "hotfixes and UI enhancements with Grafana logs and Argo CD; works closely with product managers). "
+        "(built cryptographic signature verification for incoming payment provider requests, endpoint access "
+        "checks, diagnostic APIs and a country-to-state mapping tool for data migrations; frontend and backend "
+        "changes for identity, contracts, help requests, time tracking and payments with product managers; "
+        "production hotfixes with Grafana logs and Argo CD; revamped time logging, built a session history and "
+        "activity view, migrated 450+ icons to custom SVG and MUI icons, and helped move service code from "
+        "Express to NestJS). "
         "Freelance developer, self-employed, since June 2026: a lead-capture website for a study-abroad "
         "consultancy, live on the client's domain. AI Engineer Intern at an ed-tech company serving K-12 "
         "schools, February to May 2026: Gemini 2.5 Pro lead-generation pipelines, a Streamlit job-description "
@@ -409,7 +418,7 @@ def experience() -> str:
 
     bg, border = _shell(doc, H, [(0.04, 0.0, 0.55, 0.14), (1.0, 1.0, 0.6, 0.07)])
     out = [bg, _orbs(5, [(845, 120, 4), (858, H - 34, 5), (470, 27, 3)]), "</g>"]
-    out.append(_header(doc, head_y, "Experience", "  ·  newest first", "Résumé · PDF, 144 KB"))
+    out.append(_header(doc, head_y, "Experience", "  ·  newest first", "Résumé · PDF, 141 KB"))
     out.append(f'<path d="M{X0} {rule_y}H{X1}" stroke="{LINE_1}"/>')
     for s in seps:
         out.append(f'<path d="M{LEFT_X} {n(s)}H{X1}" stroke="{LINE_1}"/>')

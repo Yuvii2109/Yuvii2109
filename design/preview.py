@@ -56,6 +56,25 @@ def shoot(html: str, out: Path, w: int, h: int, time_ms: int) -> Path:
     return out
 
 
+def seek_frame(svg: Path, t: float, col: int) -> Path:
+    """Render one SVG inline with every CSS animation and SMIL timeline frozen at t seconds.
+    (<img> mode can't be scripted, so frames are taken inline; looks identical for a single SVG.)"""
+    vw, vh = viewbox(svg)
+    markup = re.sub(r"^<\?xml[^>]*>", "", svg.read_text(encoding="utf-8").lstrip())
+    markup = markup.replace("<svg ", f'<svg style="width:{col}px;height:auto;display:block" ', 1)
+    ms = int(t * 1000)
+    html = (
+        "<!doctype html><meta charset=utf-8><style>html,body{margin:0;background:#0d1117}"
+        "main{padding:24px}</style><main>" + markup + "</main><script>"
+        "addEventListener('load',()=>{const s=document.querySelector('main svg');"
+        f"try{{s.pauseAnimations();s.setCurrentTime({t});}}catch(e){{}}"
+        f"document.getAnimations().forEach(a=>{{a.pause();a.currentTime={ms};}});"
+        "});</script>"
+    )
+    out = OUT / f"{svg.stem}@{t:g}s.png"
+    return shoot(html, out, col + 48, int(col * vh / vw) + 52, 1500)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("svgs", nargs="+", type=Path)
@@ -64,7 +83,17 @@ def main() -> None:
     ap.add_argument("--pair", action="store_true", help="lay the given SVGs out 2 per row at 50%%")
     ap.add_argument("--theme", choices=["dark", "light", "both"], default="both")
     ap.add_argument("--out", type=Path, help="output png (default design/.preview/<name>.png)")
+    ap.add_argument(
+        "--at", metavar="T1,T2,...",
+        help="seek frames: render the FIRST svg inline (dark canvas) paused at each time in seconds, "
+        "for CSS and SMIL animations alike; writes design/.preview/<name>@<t>s.png per frame",
+    )
     a = ap.parse_args()
+
+    if a.at:
+        for t in (float(v) for v in a.at.split(",")):
+            print(seek_frame(a.svgs[0].resolve(), t, a.width))
+        return
 
     svgs = [p.resolve() for p in a.svgs]
     col = a.width

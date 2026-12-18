@@ -156,8 +156,8 @@ BTN_FACE, BTN_SIZE = "sans-500", 15
 
 BUTTONS = [
     # file, label, kind, title, desc
-    ("btn-resume.svg", "Résumé (PDF, 144 KB)", "page",
-     "Résumé (PDF, 144 KB)", "Download Yuvraj Sachdeva's résumé as a PDF (144 KB)."),
+    ("btn-resume.svg", "Résumé (PDF, 141 KB)", "page",
+     "Résumé (PDF, 141 KB)", "Download Yuvraj Sachdeva's résumé as a PDF (141 KB)."),
     ("btn-facts.svg", "Just the facts", "page",
      "Just the facts", "The facts page on yuvraj-sachdeva.is-a.dev."),
     ("btn-linkedin.svg", "LinkedIn", "external",
@@ -227,7 +227,7 @@ CARDS = [
                 "Open to full-time roles and internships.",
         "eyebrow": "Leads to",
         "rows": [
-            ("arrow", "Résumé", "PDF · 144 KB"),
+            ("arrow", "Résumé", "PDF · 141 KB"),
             ("arrow", "Just the facts", "/facts"),
             ("ne", "LinkedIn", "Profile"),
         ],
@@ -479,7 +479,7 @@ def contact() -> str:
         W, H,
         "What do you want built? Start a conversation with Yuvraj Sachdeva",
         "Contact panel. A role to fill, a project in mind or a question about my work: write and I'll reply. "
-        "Hiring? Résumé (PDF, 144 KB), Just the facts and LinkedIn. Have a project? Open to a small amount of "
+        "Hiring? Résumé (PDF, 141 KB), Just the facts and LinkedIn. Have a project? Open to a small amount of "
         "freelance work: AI features, internal tools and web apps for small teams. Talk shop: GitHub, LeetCode "
         "and the colophon. The button opens the contact form on yuvraj-sachdeva.is-a.dev; replies go straight "
         "to my inbox.",
