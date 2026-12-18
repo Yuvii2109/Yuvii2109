@@ -177,7 +177,9 @@ def woff2_data_uri(face: str, chars: str) -> str:
     opts.name_IDs = [0, 1, 2, 3, 4, 5, 6]  # keep copyright/licence-identifying names
     opts.name_languages = [0x409]
     opts.drop_tables += ["DSIG", "STAT"]
-    font = TTFont(static_path(face))
+    # Pin head.modified so rebuilds are byte-identical (no git churn), on any machine.
+    font = TTFont(static_path(face), recalcTimestamp=False)
+    font["head"].modified = font["head"].created
     sub = subset.Subsetter(opts)
     sub.populate(text=chars)
     sub.subset(font)

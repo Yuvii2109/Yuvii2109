@@ -283,11 +283,16 @@ def _cta(label: str, variant: str, title: str, *, light: bool = False) -> str:
     """Standalone button image (each needs its own <a> in the README).
     `light` re-inks the bare text link for GitHub's light theme."""
     size = 17 if variant != "link" else 16.5
-    bw = width(label, "sans-650" if variant != "link" else "sans-500", size) + (52 if variant != "link" else 0)
+    ghost_pad = 20  # the link sits on a dark ghost pill so it reads on GitHub's light theme too
+    bw = width(label, "sans-650" if variant != "link" else "sans-500", size) + (52 if variant != "link" else ghost_pad * 2)
     w = bw + 2
     h = 52
     doc = Doc(w, h, title, f"{label} button")
-    svg, _ = button(doc, 1, 1, label, variant=variant, size=size, h=h - 2)
+    if variant == "link":
+        svg, _ = button(doc, 1 + ghost_pad, 1, label, variant=variant, size=size, h=h - 2)
+        svg = f'<rect x="1" y="1" width="{n(bw)}" height="{h - 2}" rx="8" fill="{BG_0}"/>' + svg
+    else:
+        svg, _ = button(doc, 1, 1, label, variant=variant, size=size, h=h - 2)
     if light:
         svg = svg.replace(f'fill="{TEXT_1}"', 'fill="#1f2328"').replace(f'stroke="{TEXT_2}"', 'stroke="#59636e"')
     if variant == "primary":
@@ -314,5 +319,4 @@ def build() -> dict[str, str]:
         "cta-work.svg": _cta("See my work", "primary", "See my work"),
         "cta-contact.svg": _cta("Contact me", "outline", "Contact me"),
         "cta-resume.svg": _cta("Résumé (PDF, 144 KB)", "link", "Download résumé (PDF)"),
-        "cta-resume-light.svg": _cta("Résumé (PDF, 144 KB)", "link", "Download résumé (PDF)", light=True),
     }
