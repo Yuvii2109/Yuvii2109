@@ -8,9 +8,9 @@ name: Refresh profile
 #   dist/pins.json      pinned repo names/urls (README links are synced from it)
 #
 # Optional secret PULSE_TOKEN: a classic personal access token with the
-# `read:user` scope. With it, the pulse counts private contributions too
-# (GraphQL only shows them to the account itself). Without it, the default
-# GITHUB_TOKEN is used and only public contributions are counted.
+# `read:user` scope, used instead of the default GITHUB_TOKEN when present.
+# Private-repo contributions are counted only if the profile's
+# "Contribution settings -> Private contributions" is turned on.
 
 on:
   schedule:
